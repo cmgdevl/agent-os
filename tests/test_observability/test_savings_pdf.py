@@ -93,6 +93,16 @@ def test_pdf_states_that_the_comparison_is_the_top_tier_on_input_tokens(
     assert "Only input tokens are priced" in text
 
 
+def test_pdf_notes_turns_excluded_because_the_router_was_unavailable(tmp_path: Path) -> None:
+    out = tmp_path / "savings.pdf"
+
+    render_savings_pdf(_report(turns_unavailable=14), out)
+    assert "14 turns excluded: router unavailable" in _flat(out)
+
+    render_savings_pdf(_report(), out)
+    assert "router unavailable" not in _flat(out)
+
+
 def test_pdf_lists_each_route_pair(tmp_path: Path) -> None:
     out = tmp_path / "savings.pdf"
 

@@ -140,6 +140,31 @@ def test_savings_date_window_is_applied(
     assert payload["routingSavingsUsd"] == 0.0
 
 
+def test_savings_warns_when_the_router_was_unavailable(tmp_path: Path) -> None:
+    log_dir = tmp_path / "logs"
+    _write_log(log_dir)
+    path = log_dir / "decisions-20260901.jsonl"
+    row = json.loads(path.read_text(encoding="utf-8"))
+    row["pipeline_steps"] = [
+        {
+            "step_name": "apply_agentos_router",
+            "applied": True,
+            "routing_source": "pilot_unavailable",
+        }
+    ]
+    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    args = ["cost", "savings", "--log-dir", str(log_dir)]
+
+    table = runner.invoke(app, args)
+    payload = json.loads(runner.invoke(app, [*args, "--json"]).output)
+
+    assert table.exit_code == 0, table.output
+    assert "Router unavailable on 1 turns" in table.output
+    assert payload["turnsUnavailable"] == 1
+    assert payload["turnsRouted"] == 0
+    assert payload["routingSavingsUsd"] == 0.0
+
+
 def test_bare_cost_still_queries_the_gateway(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[bool] = []
 

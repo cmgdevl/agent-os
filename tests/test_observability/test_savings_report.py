@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from agentos.observability.savings_report import build_savings_report
 
 
@@ -20,6 +22,7 @@ def _turn(
     confidence: float | None = 0.5,
     tokens_input: int = 1000,
     tokens_output: int = 100,
+    source: str = "pilot_v1",
 ) -> dict[str, Any]:
     return {
         "turn_id": f"t-{date}-{routed}-{savings_usd}",
@@ -34,6 +37,9 @@ def _turn(
         "provider": "openrouter",
         "latency_ms": 1200,
         "ts": f"{date}T10:00:00Z",
+        "pipeline_steps": [
+            {"step_name": "apply_agentos_router", "applied": True, "routing_source": source}
+        ],
         "savings": {
             "routed_model": routed,
             "baseline_model": requested,
@@ -178,3 +184,28 @@ def test_empty_log_dir_yields_a_zeroed_report(tmp_path: Path) -> None:
     assert report.by_route == []
     assert report.by_day == []
     assert report.start_date is None
+
+
+@pytest.mark.parametrize("source", ["pilot_unavailable", "judge_unavailable"])
+def test_turns_with_the_router_unavailable_earn_no_savings(tmp_path: Path, source: str) -> None:
+    _write_log(
+        tmp_path,
+        "2026-09-01",
+        [
+            _turn("2026-09-01", savings_usd=0.02, cost_usd=0.08),
+            # Pinned to the default tier: the engine still stamps a price delta.
+            _turn("2026-09-01", savings_usd=0.90, cost_usd=0.10, confidence=0.0, source=source),
+        ],
+    )
+
+    report = build_savings_report(tmp_path)
+
+    assert report.turns_total == 2
+    assert report.turns_routed == 1
+    assert report.turns_unavailable == 1
+    assert report.routing_savings_usd == 0.02
+    assert report.actual_cost_usd == 0.08
+    assert report.savings_pct == 20.0
+    assert report.avg_confidence == 0.5
+    assert [row.turns for row in report.by_route] == [1]
+    assert [row.savings_usd for row in report.by_day] == [0.02]

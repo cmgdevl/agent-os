@@ -253,6 +253,12 @@ def _draw_hero(c: Any, width: float, y: float, report: SavingsReport) -> float:
     c.setFillColorRGB(*_MUTED)
     c.setFont("Helvetica", 9)
     c.drawRightString(right, top - 64, f"{report.savings_pct:.1f}% avoided")
+    if report.turns_unavailable:
+        c.drawRightString(
+            right,
+            top - 84,
+            f"{report.turns_unavailable:,} turns excluded: router unavailable",
+        )
 
     return top - card_height - 26.0
 

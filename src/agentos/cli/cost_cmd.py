@@ -299,6 +299,7 @@ def _savings_payload(report: SavingsReport) -> dict[str, Any]:
         "turnsRerouted": report.turns_rerouted,
         "turnsKept": report.turns_kept,
         "turnsAtTopTier": report.turns_at_top_tier,
+        "turnsUnavailable": report.turns_unavailable,
         "actualCostUsd": report.actual_cost_usd,
         "routingSavingsUsd": report.routing_savings_usd,
         "topTierCostUsd": report.top_tier_cost_usd,
@@ -348,6 +349,11 @@ def _render_savings_table(report: SavingsReport) -> None:
         f"{report.turns_at_top_tier:,} on the top tier)\n"
         f"[dim]  Baseline is the priciest model in \\[router.tiers]; input tokens only.[/dim]"
     )
+    if report.turns_unavailable:
+        console.print(
+            f"[yellow]  Router unavailable on {report.turns_unavailable:,} turns: they ran on the "
+            "default tier and are excluded above. Run `agentos doctor`.[/yellow]"
+        )
 
     if not report.by_route:
         return

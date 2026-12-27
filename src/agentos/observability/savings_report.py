@@ -27,6 +27,12 @@ Two consequences worth carrying into any presentation of these numbers:
 * The per-turn value is clamped at zero, so a turn routed onto the top tier
   contributes nothing rather than a negative.
 
+Turns where the router could not run (``routing_source`` is
+``pilot_unavailable`` or ``judge_unavailable``) are pinned to the default tier.
+The engine still stamps an input-price delta on them, but no routing decision
+earned it, so they are left out of every routed figure and counted in
+``turns_unavailable`` instead.
+
 **Scope:** routing only. The other savings mechanisms in the telemetry block
 (tool-result projection, short-reply enforcement, cache hits, thinking mode)
 are deliberately excluded so the headline number is attributable to the router
@@ -47,6 +53,9 @@ from agentos.observability.decision_log import DecisionEntry, load_entries
 _USD_PRECISION = 6
 _PCT_PRECISION = 2
 _CONFIDENCE_PRECISION = 4
+
+#: Routing sources recorded when the router failed and fell back to the default tier.
+_UNAVAILABLE_SOURCES = frozenset({"judge_unavailable", "pilot_unavailable"})
 
 
 @dataclass
@@ -103,6 +112,9 @@ class SavingsReport:
     tokens_output: int
     by_route: list[RouteRow] = field(default_factory=list)
     by_day: list[DayRow] = field(default_factory=list)
+    #: Turns pinned to the default tier because the router could not run.
+    #: Excluded from every routed figure above.
+    turns_unavailable: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         """Return the report as plain JSON-serialisable data."""
@@ -114,6 +126,12 @@ def _entry_date(entry: DecisionEntry) -> str:
     """Return the ``YYYY-MM-DD`` day of a turn, from its ISO timestamp."""
 
     return entry.ts[:10]
+
+
+def _router_unavailable(entry: DecisionEntry) -> bool:
+    """Return whether the router failed on this turn instead of deciding it."""
+
+    return any(step.routing_source in _UNAVAILABLE_SOURCES for step in entry.pipeline_steps)
 
 
 def collect_entries(
@@ -159,6 +177,7 @@ def build_savings_report(
     rerouted = 0
     kept = 0
     at_top_tier = 0
+    unavailable = 0
     savings_usd = 0.0
     actual_cost = 0.0
     tokens_input = 0
@@ -175,6 +194,10 @@ def build_savings_report(
     day_cost: dict[str, float] = defaultdict(float)
 
     for entry in entries:
+        if _router_unavailable(entry):
+            unavailable += 1
+            continue
+
         telemetry = entry.savings
         delta = telemetry.routing_savings_usd_estimated_vs_baseline
         requested = telemetry.baseline_model
@@ -257,6 +280,7 @@ def build_savings_report(
         tokens_output=tokens_output,
         by_route=by_route,
         by_day=by_day,
+        turns_unavailable=unavailable,
     )
 
 

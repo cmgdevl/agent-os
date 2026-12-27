@@ -63,7 +63,8 @@ The baseline is the most expensive model configured in `[router.tiers]` — what
 every routed turn would have cost on your top tier — priced on input tokens
 only at list rates. That makes the figure a floor, not a full-turn saving, and
 it covers routing alone: tool-result projection, short-reply enforcement,
-prompt-cache hits and thinking mode are excluded. See
+prompt-cache hits and thinking mode are excluded. Turns where the router was
+unavailable are excluded too, and counted separately. See
 [`cli.md`](cli.md#agentos-cost-savings) for the full option list.
 
 ## What to Check First

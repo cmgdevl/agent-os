@@ -551,6 +551,7 @@ agentos cost savings           # what the Pilot Router saved, from the local dec
 # agentos cost savings --pdf /path/to/report.pdf   # branded, shareable PDF
 # Baseline = the priciest model in [router.tiers], input tokens only, routing
 # mechanism only. Reads ~/.agentos/logs/decisions-*.jsonl; no gateway needed.
+# Turns with the router down are excluded (JSON: turnsUnavailable); if nonzero, run agentos doctor.
 agentos diagnostics on         # runtime diagnostics logging
 agentos migrate hermes --source <dir> [--apply]   # dry-run first, then --apply
 ```

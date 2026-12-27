@@ -934,6 +934,12 @@ model the turn asked for, which is *not* the price comparison — a turn can be
 routed back onto the requested model and still show a saving, because the top
 tier is dearer than both.
 
+Turns where the router could not run (a missing model bundle, or a judge model
+that did not answer) fall back to the default tier. No routing decision was
+made, so they are excluded from the savings, cost and turn figures and reported
+separately: a warning under the table, `turnsUnavailable` in `--json`, and a
+note in the PDF. Run `agentos doctor` when that count is not zero.
+
 Turns are logged only when the decision log is being written, so the window
 starts at your oldest retained `decisions-*.jsonl` file.
 

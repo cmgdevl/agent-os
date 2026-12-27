@@ -20,6 +20,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- `agentos cost savings` no longer credits the Pilot Router with savings on
+  turns where it was not running. When the router's model bundle or judge is
+  unavailable every turn is pinned to the default tier, but the price delta to
+  the top tier was still summed as "saved", so a fully broken router could
+  report a high savings rate. Those turns (`pilot_unavailable`,
+  `judge_unavailable`) are now excluded from the routed figures and reported
+  separately in the table, the PDF, and as `turnsUnavailable` in `--json`.
+  Existing logs are corrected too, since the report reads the recorded source.
+
 - `multi-search-engine` skill: a DuckDuckGo bot challenge (HTTP 202 with an
   "anomaly" page) used to come back as an empty success with no error; the
   script now retries once and then records a per-engine error, so an empty
